@@ -762,7 +762,9 @@ button.link{font:13px/1.35 inherit; background:#fff; cursor:pointer; color:var(-
 .tr-wd-item span{color:#64748b;flex:1}
 .tr-wd-item span.hide{filter:blur(5px)}
 .tr-wd-item i{color:#16a34a;font-style:normal}
-.tr-wd-item.done b{color:#94a3b8;text-decoration:line-through}
+.tr-wd-item.done{background:#f7fbf8}
+/* 已背：线画在单词下方（不再用删除线压住字面） */
+.tr-wd-item.done b{color:#64748b;text-decoration:underline;text-decoration-color:#86efac;text-decoration-thickness:2px;text-underline-offset:4px}
 .tr-wd-note{margin:0 0 8px;font-size:12px;color:#64748b}
 .tr-wd-empty{padding:14px;text-align:center;color:#94a3b8;font-size:13px}
 @media(max-width:560px){.tr-wd-item b{flex:0 0 46%}.tr-wd-list{max-height:62vh}}

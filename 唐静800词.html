@@ -88,7 +88,9 @@ a{color:var(--blue)}
 .row .en{font-weight:700;word-break:break-word}
 .row .zh{color:var(--ink2)}
 .row .st{text-align:center;color:var(--sub);font-size:16px;user-select:none;cursor:pointer}
-.row.done .en{color:var(--sub);text-decoration:line-through}
+.row.done{background:rgba(22,163,74,.05)}
+/* 已背：线画在单词下方（不再用删除线压住字面） */
+.row.done .en{color:var(--sub);text-decoration:underline;text-decoration-color:#86efac;text-decoration-thickness:2px;text-underline-offset:4px}
 .row:hover{background:rgba(37,99,235,.04)}
 .empty{padding:26px;text-align:center;color:var(--sub);font-size:13.5px}
 .foot{padding:6px 4px 0;font-size:12px;color:var(--sub);display:flex;gap:14px;flex-wrap:wrap}
