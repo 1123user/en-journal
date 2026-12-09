@@ -367,6 +367,7 @@
       var on = rec.ans[n] !== k;
       if (on) rec.ans[n] = k; else delete rec.ans[n];
       if (rec.causes && rec.causes[n]) delete rec.causes[n];   // 改过答案，旧错因作废
+      if (rec.mastered && rec.mastered[n]) delete rec.mastered[n];   // 「会了」标记一并作废
       touch(rec);
       commit();
       card.classList.toggle("done", !!rec.ans[n]);
