@@ -29,6 +29,7 @@
             n: it.n, stem: it.stem, options: it.options || [], mine: mine, std: std, ok: mine === std,
             p: d.p, band: d.band, tcn: d.tcn,
             cause: (rec.causes || {})[it.n] || "",
+            mastered: (rec.mastered || {})[it.n] || 0,
             mis: (rec.mis || {})[it.n] || null
           });
         });
@@ -100,7 +101,11 @@
       card("平均每篇用时", avgUsed ? avgUsed.toFixed(0) : "—", avgUsed ? "分" : "", used.length + " 篇有计时");
   }
 
-  /* ── 错题池：按系数降序（送分题错最亏） ── */
+  /* ── 错题池：按系数降序（送分题错最亏）；标了「会了」的默认藏起 ── */
+  var MS_KEY = "journal.anaShowMastered";
+  var showMastered = false;
+  try { showMastered = localStorage.getItem(MS_KEY) === "1"; } catch (e) {}
+
   function renderWrong(allRows) {
     var wrong = allRows.filter(function (r) { return !r.ok; });
     var box = $("anaWrong");
@@ -108,19 +113,35 @@
       box.innerHTML = allRows.length
         ? '<div class="empty">已填的 ' + allRows.length + " 题全对。等有错题，这里会按「送分题优先」排队。</div>"
         : '<div class="empty">还没有可分析的记录：先在「记录」里把某一篇的选项填上。</div>';
+      box._wrong = [];
       return;
     }
     wrong.sort(function (a, b) { return b.p - a.p; });
-    box.innerHTML = wrong.map(function (r, i) {
+    var open = wrong.filter(function (r) { return !r.mastered; });
+    var done = wrong.filter(function (r) { return r.mastered; });
+    var bar = done.length
+      ? '<div class="wp-bar"><button type="button" class="wp-tg">已掌握 ' + done.length +
+        " · " + (showMastered ? "隐藏" : "显示") + "</button></div>"
+      : "";
+    if (!open.length && !showMastered) {
+      box.innerHTML = bar + '<div class="empty">' + wrong.length +
+        " 道错题都标了「会了」。点右上「显示」可回看或移回。</div>";
+      box._wrong = [];
+      return;
+    }
+    var list = showMastered ? open.concat(done) : open;
+    box.innerHTML = bar + list.map(function (r, i) {
       var tag = r.p >= .65 ? "送分题" : r.p >= .50 ? "中档题" : r.p >= .38 ? "偏难题" : "难题";
       var opts = '<option value="">选错因…</option>' + N.CAUSES.map(function (c) {
         return '<option value="' + c.k + '"' + (r.cause === c.k ? " selected" : "") + ">" + c.n + "</option>";
       }).join("");
-      return '<div class="wq" data-i="' + i + '">' +
+      return '<div class="wq' + (r.mastered ? " mas" : "") + '" data-i="' + i + '">' +
         '<div class="wq-hd">' +
         '<span class="wq-id">' + r.date.slice(5) + " · " + r.year + " " + esc(r.secLabel) + " · 第 " + r.n + " 题</span>" +
         '<span class="q-band b-' + bandCls(r.band) + '">' + r.band + " " + fn2(r.p) + " · " + tag + "</span>" +
-        '<span class="q-t">' + esc(r.tcn) + "</span></div>" +
+        '<span class="q-t">' + esc(r.tcn) + "</span>" +
+        '<button type="button" class="wq-m' + (r.mastered ? " back" : "") + '" data-mi="' + i + '">' +
+        (r.mastered ? "↩移回" : "✓会了") + "</button></div>" +
         (r.stem ? '<p class="wq-stem">' + esc(r.stem) + "</p>" : "") +
         '<div class="wq-ans"><span>我选 <b class="bad">' + esc(r.mine) + "</b></span>" +
         "<span>正确 <b class=\"ok\">" + esc(r.std) + "</b></span>" +
@@ -128,7 +149,7 @@
         (r.cause && N.ACTIONS[r.cause] ? '<div class="wq-tip"><b>下一步：</b>' + esc(N.ACTIONS[r.cause]) + "</div>" : "") +
         "</div>";
     }).join("");
-    box._wrong = wrong;
+    box._wrong = list;
   }
 
   /* ── 按篇 ── */
@@ -449,6 +470,33 @@
         refresh();
       });
     }
+
+    /* 错题池：「✓会了 / ↩移回」与「已掌握 显示/隐藏」 */
+    $("anaWrong").addEventListener("click", function (e) {
+      var tg = e.target.closest(".wp-tg");
+      if (tg) {
+        showMastered = !showMastered;
+        try { localStorage.setItem(MS_KEY, showMastered ? "1" : "0"); } catch (err) {}
+        refresh();
+        return;
+      }
+      var bm = e.target.closest(".wq-m[data-mi]");
+      if (!bm) return;
+      var wrong = this._wrong || [];
+      var r = wrong[+bm.getAttribute("data-mi")];
+      if (!r) return;
+      var J = N.J();
+      var rec = J.days[r.date] && J.days[r.date][r.key];
+      if (!rec) return;
+      if (!rec.mastered) rec.mastered = {};
+      var was = !!rec.mastered[r.n];
+      if (was) delete rec.mastered[r.n];
+      else rec.mastered[r.n] = Date.now();
+      if (!Object.keys(rec.mastered).length) delete rec.mastered;
+      N.touch(rec);
+      N.commit(was ? "已移回错题池" : "已标记「会了」");
+      refresh();
+    });
 
     /* 错因选择 */
     $("anaWrong").addEventListener("change", function (e) {
